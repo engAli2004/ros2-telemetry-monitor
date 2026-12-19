@@ -1,39 +1,60 @@
-# ROS 2 Autonomous Telemetry & Diagnostics Monitor
-**A mechatronics health-monitoring bridge between physical simulation (Gazebo) and visual observability (Foxglove Studio).**
+# ROS 2 Robot Health Telemetry (Gazebo → Foxglove)
+**ROS 2 Humble · Gazebo Classic · TurtleBot3 · Foxglove Studio**
 
+A small ROS 2 package that turns a simulated robot's odometry into two health signals, motor temperature and battery level, and streams them to a Foxglove dashboard. The point is observability: seeing estimated hardware state live next to the robot's motion.
 
-## Executive Summary
-In autonomous robotics, building the agent is only half the engineering challenge; maintaining operational observability is the other. This project simulates a mobile autonomous agent and calculates real-time hardware diagnostics (motor thermal load and battery discharge) based on physical kinematic states.
+## How it works
+| Part | Details |
+|---|---|
+| Simulation | TurtleBot3 Burger in a Gazebo Classic empty world |
+| `diagnostic_node` (`robot_health_monitor`) | Subscribes to `/odom`; publishes `/health/motor_temp` (°C) and `/health/battery_level` (%) as `std_msgs/Float32` at 2 Hz |
+| Dashboard | `foxglove_bridge` WebSocket (port 8765) + the layout in `dashboard_layout.json` |
 
-The system acts as a "diagnostic node," subscribing to raw physical odometry and publishing calculated hardware health metrics to an industrial-grade telemetry dashboard.
+### Models (simple, illustrative)
+Both are updated on every `/odom` message, using `s = sqrt(v² + ω²)` from the odometry twist:
 
+- **Motor temperature:** `T += 2.5·s² − 0.5`, never below 25 °C. The `s²` heating term is a rough stand-in for copper losses (`P = I²R`): current is not measured, so speed is used as a proxy.
+- **Battery level:** `B −= 0.01 + 0.05·s` (constant electronics drain plus a motion-dependent drain).
 
+These are tuning-style models, not identified from motor or battery data.
 
-## System Architecture
-1. **The Physical Layer (Gazebo Classic):** Simulates the kinematics and environmental interactions of a Differential Drive robot (TurtleBot3).
-2. **The Middleware (ROS 2 Humble):** Acts as the communication bus, piping raw `/odom` and `/imu` data at 10Hz.
-3. **The Mechatronic Logic Node (Python):** A custom node that translates physical velocity into hardware strain. 
-   - *Thermal Load:* Modeled proportionally to the square of the motor speed ($P = I^2 R$).
-   - *Power Draw:* Calculates continuous base-electronics drain + active kinetic load drain.
-4. **The Observability Layer (Foxglove Studio):** A WebSocket bridge streams the custom `/health/motor_temp` and `/health/battery_level` topics to a live, web-based control dashboard.
+## Run it
+Requirements: Ubuntu 22.04, ROS 2 Humble, TurtleBot3 simulation packages, `foxglove_bridge`, Foxglove Studio.
 
-## Installation & Replication
-**1. Source your ROS 2 environment:**
 ```bash
+# terminal 1: simulation
 source /opt/ros/humble/setup.bash
-```
-**2. Launch the Simulation (Terminal 1):**
-```bash
 export TURTLEBOT3_MODEL=burger
 ros2 launch turtlebot3_gazebo empty_world.launch.py
-```
-**3. Run the Diagnostic Node (Terminal 2):**
-```bash
+
+# terminal 2: build and run the health node (repo cloned as ~/telemetry_ws)
+source /opt/ros/humble/setup.bash
 cd ~/telemetry_ws
 colcon build
 source install/setup.bash
 ros2 run robot_health_monitor diagnostic_node
-```
-**4. Start the Telemetry Bridge (Terminal 3):**
-```bash
+
+# terminal 3: Foxglove bridge
+source /opt/ros/humble/setup.bash
 ros2 launch foxglove_bridge foxglove_bridge_launch.xml
+
+# terminal 4: drive the robot
+export TURTLEBOT3_MODEL=burger
+ros2 run turtlebot3_teleop teleop_keyboard
+```
+In Foxglove Studio, open a connection to `ws://localhost:8765` and import `dashboard_layout.json` as the layout.
+
+## Limitations
+- The updates are per message, not per second: the temperature and battery rates depend on how often `/odom` is published.
+- Linear (m/s) and angular (rad/s) speeds are combined into one number, so the units are mixed.
+- At TurtleBot3 Burger speeds the heating term only beats the 0.5 °C cooling term during fast turns.
+- The battery level is not clamped at 0 %.
+- Simulation only; not validated against real motor or battery measurements.
+
+## Next steps
+- Make both models time-based (use the time between messages) with a first-order thermal model: `dT/dt = k·P − (T − T_ambient)/τ`.
+- Use wheel joint efforts or commanded wheel speeds instead of body speed.
+- Calibrate the constants against a real TurtleBot3 log.
+
+## License
+MIT. See [LICENSE](LICENSE).
