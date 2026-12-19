@@ -3,9 +3,9 @@
 <package format="3">
   <name>robot_health_monitor</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Estimates motor temperature and battery level from odometry and publishes them for a Foxglove dashboard</description>
   <maintainer email="eng.naserddine2004@gmail.com">naserddinee0</maintainer>
-  <license>TODO: License declaration</license>
+  <license>MIT</license>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>

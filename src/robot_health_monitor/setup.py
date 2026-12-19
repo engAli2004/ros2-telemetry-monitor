@@ -15,8 +15,8 @@ setup(
     zip_safe=True,
     maintainer='naserddinee0',
     maintainer_email='eng.naserddine2004@gmail.com',
-    description='TODO: Package description',
-    license='TODO: License declaration',
+    description='Estimates motor temperature and battery level from odometry and publishes them for a Foxglove dashboard',
+    license='MIT',
     extras_require={
         'test': [
             'pytest',
