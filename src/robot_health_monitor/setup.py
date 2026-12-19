@@ -13,7 +13,7 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='naserddinee0',
+    maintainer='Ali Nasser Aldine',
     maintainer_email='eng.naserddine2004@gmail.com',
     description='Estimates motor temperature and battery level from odometry and publishes them for a Foxglove dashboard',
     license='MIT',

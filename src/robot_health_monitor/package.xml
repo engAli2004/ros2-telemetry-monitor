@@ -4,7 +4,7 @@
   <name>robot_health_monitor</name>
   <version>0.0.0</version>
   <description>Estimates motor temperature and battery level from odometry and publishes them for a Foxglove dashboard</description>
-  <maintainer email="eng.naserddine2004@gmail.com">naserddinee0</maintainer>
+  <maintainer email="eng.naserddine2004@gmail.com">Ali Nasser Aldine</maintainer>
   <license>MIT</license>
 
   <test_depend>ament_copyright</test_depend>
